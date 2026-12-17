@@ -33,6 +33,11 @@ VLLM_IMAGE_REF="${VLLM_IMAGE_REPO}@${VLLM_IMAGE_DIGEST}"
 #   libr4d:         0.5.0
 #   python:         3.12.3
 
+# --- Qwen4 trial image (vllm-redshift) ---------------------------------------
+# Resolved 2026-12-17 from tag qwen4-35b-a3b-v0.6.1. Used only by
+# scripts/redshift-trial.sh, which reads it from this file.
+REDSHIFT_IMAGE_REF=ghcr.io/abhinand5/vllm-redshift@sha256:1313c93d7ff0556efebdfbd6842a61b11fa5babea6942bf1ce9076b140711ce9
+
 # --- Last-resort fallback image ---------------------------------------------
 # Only used if vllm-radiance fails to run at all on this host (plan §4.1) --
 # an official AMD image, already validated once on this host via the

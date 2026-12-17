@@ -41,3 +41,14 @@ setup() {
   source "$REPO_ROOT/VERSIONS"
   grep -q 'VLLM_IMAGE' "$REPO_ROOT/.env-template"
 }
+
+@test "deploy.sh refuses the redshift trial profile" {
+  grep -q '^ENGINE=redshift' "$REPO_ROOT/config/models/qwen4-35b-a3b-redshift.env"
+  grep -q 'ENGINE=redshift' "$REPO_ROOT/scripts/deploy.sh"
+}
+
+@test "redshift trial image is pinned by digest" {
+  # shellcheck source=/dev/null
+  source "$REPO_ROOT/VERSIONS"
+  [[ "$REDSHIFT_IMAGE_REF" =~ @sha256:[0-9a-f]{64}$ ]]
+}

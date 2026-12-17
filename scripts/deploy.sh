@@ -26,6 +26,11 @@ PROFILE="$(resolve_profile_alias "$PROFILE")"
 PROFILE_PATH="$(resolve_model_profile "$PROFILE")"
 require_env_file
 
+if grep -q '^ENGINE=redshift' "$PROFILE_PATH"; then
+  log_fail "Profile '${PROFILE}' does not run on the Radiance image. Use: scripts/redshift-trial.sh"
+  exit 1
+fi
+
 if grep -q '^MODEL_ID=REPLACE_ME' "$PROFILE_PATH"; then
   log_fail "Profile '${PROFILE}' has a placeholder MODEL_ID (bake-off not yet run). Resolve it in ${PROFILE_PATH} before deploying, or use a fallback profile: qwen25-coder-14b, qwen3-coder-30b-a3b"
   exit 1

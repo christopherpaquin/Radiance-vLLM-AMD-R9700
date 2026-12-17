@@ -1,0 +1,76 @@
+# Qwen4-35B-A3B trial on vllm-redshift, one R9700.
+#
+# Do not run this directly: scripts/redshift-trial.sh supplies every variable
+# and stops/restores the production container around it. The flags mirror
+# upstream's models/qwen4-35b-a3b/model.env + scripts/docker-args.sh at v0.6.1.
+name: radiance-qwen4-trial
+
+services:
+  redshift:
+    image: ${REDSHIFT_IMAGE_REF:?run scripts/redshift-trial.sh}
+    container_name: radiance-qwen4-trial
+    # A trial must not come back by itself after a reboot or a crash.
+    restart: "no"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - "${VIDEO_GID:-video}"
+      - "${RENDER_GID:-render}"
+    security_opt:
+      - seccomp=unconfined # required by ROCm; see docs/ROCM.md
+    ipc: host
+    # Same host-RAM cap as production, for the same reason (docs/runbook.md).
+    # The ~19 GB n-gram table is memory-mapped from disk; its page cache is
+    # reclaimable, so it does not need to fit under this limit.
+    mem_limit: ${MEM_LIMIT:-32g}
+    mem_reservation: ${MEM_RESERVATION:-26g}
+    environment:
+      - HIP_VISIBLE_DEVICES=0
+      - ROCR_VISIBLE_DEVICES=0
+      - ROCPROFILER_REGISTER_ENABLED=0 # stops an idle 100% CPU busy-poll
+      - HF_HUB_OFFLINE=1
+    volumes:
+      - ${TRIAL_ROOT:?}/model:/model:ro
+      - ${TRIAL_ROOT:?}/draft:/draft:ro
+      - ${TRIAL_ROOT:?}/cache:/root/.cache
+    ports:
+      - "${API_BIND_ADDRESS:-0.0.0.0}:${API_PORT:-8081}:8000"
+    command:
+      - vllm
+      - serve
+      - /model
+      - --served-model-name
+      - ${SERVED_MODEL_NAME:?}
+      - ${SERVED_MODEL_ALIAS:?}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --dtype
+      - bfloat16
+      - --language-model-only
+      - --max-model-len
+      - "${MAX_MODEL_LEN:?}"
+      - --max-num-seqs
+      - "${MAX_NUM_SEQS:?}"
+      - --max-num-batched-tokens
+      - "${MAX_NUM_BATCHED_TOKENS:?}"
+      - --kv-cache-dtype
+      - ${KV_CACHE_DTYPE:?}
+      - --kv-cache-memory-bytes
+      - "${KV_CACHE_MEMORY_BYTES:?}"
+      - --mamba-ssm-cache-dtype
+      - bfloat16
+      - --attention-config
+      - '{"indexer_kv_dtype":"fp8"}'
+      - --engram-config
+      - '{"disk_offload":true}'
+      - --trust-remote-code
+      - --reasoning-parser
+      - ${REASONING_PARSER:?}
+      - --tool-call-parser
+      - ${TOOL_CALL_PARSER:?}
+      - --enable-auto-tool-choice
+      - --speculative-config
+      - '{"method":"dflash","model":"/draft","num_speculative_tokens":7,"kv_cache_dtype":"fp8","rejection_sample_method":"block","draft_sample_method":"probabilistic","draft_lm_head_quantization":"fp8_per_tensor"}'

@@ -83,6 +83,7 @@ scripts/logs.sh
 | `qwen38-27b-smoketest` | Architecture validation only |
 | `qwen25-coder-14b` | Proven fallback profile |
 | `qwen3-coder-30b-a3b` | Proven fallback profile |
+| `qwen4-35b-a3b-redshift` | Trial on a separate engine; see `docs/QWEN4-TRIAL.md` |
 
 The profile files under `config/models/` document their quantization, context,
 and speculative-decoding decisions.
